@@ -173,6 +173,11 @@ export type Analyte = {
   primary?: boolean;
   /** 추출이 참고치를 놓쳤을 때만 쓰는 대비값. 기록에 인쇄값이 있으면 그쪽이 이긴다 */
   typicalRef?: { low?: number; high?: number; text?: string };
+  /**
+   * 접힌 카드의 한 줄 요약 — **22자 안**. 화면은 넘치면 말줄임으로 자른다.
+   * 긴 설명은 explain(펼친 안)으로. → docs/design/pilot-display.html
+   */
+  short?: string;
   explain: string;
   adjust?: AdjustRule[];
   decisionLimits?: DecisionLimit[];
@@ -193,6 +198,7 @@ export const ANALYTES: Analyte[] = [
     decimals: 0,
     primary: true,
     typicalRef: { high: 41 },
+    short: "간세포가 손상되면 오르는 효소",
     explain:
       "간세포 안에 있는 효소예요. 간세포가 손상되면 혈액으로 새어 나와 수치가 올라가요. 간 항목 중에서 간에 가장 특이적이라 대표로 봐요.",
     adjust: [
@@ -234,6 +240,7 @@ export const ANALYTES: Analyte[] = [
     lowerIsBetter: true,
     decimals: 0,
     typicalRef: { high: 40 },
+    short: "간·근육·심장에 있는 효소",
     explain:
       "간뿐 아니라 근육·심장에도 있는 효소예요. 그래서 AST만 오르고 ALT는 그대로면 간보다 근육 쪽을 먼저 생각해요.",
     crossInbody: [
@@ -256,6 +263,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 0,
     typicalRef: { low: 30, high: 120 },
+    short: "담도와 뼈에서 나오는 효소",
     explain: "담도와 뼈에서 나오는 효소예요. 담즙이 잘 흐르지 않거나 뼈 대사가 활발할 때 올라가요.",
     adjust: [
       {
@@ -276,6 +284,7 @@ export const ANALYTES: Analyte[] = [
     lowerIsBetter: true,
     decimals: 0,
     typicalRef: { high: 55 },
+    short: "술과 약에 민감한 담도 효소",
     explain: "담도계 효소이면서 술과 약물에 민감하게 반응해요. 음주 습관을 볼 때 함께 봐요.",
     adjust: [
       { by: "sex", note: "남성이 뚜렷하게 높아요.", source: SOURCES.refIntervals },
@@ -292,6 +301,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "upper",
     decimals: 2,
     typicalRef: { high: 1.2 },
+    short: "적혈구가 분해되며 생기는 색소",
     explain:
       "적혈구가 수명을 다하면 생기는 노란 색소예요. 간이 처리해 담즙으로 내보내요. 금식이나 피로에도 오르내려요.",
     adjust: [{ by: "sex", note: "남성이 조금 높아요.", source: SOURCES.refIntervals }],
@@ -307,6 +317,7 @@ export const ANALYTES: Analyte[] = [
     higherIsBetter: true,
     decimals: 2,
     typicalRef: { low: 3.5, high: 5.2 },
+    short: "간이 만드는 주된 단백질",
     explain: "간이 만드는 주된 단백질이에요. 영양 상태와 간 기능을 함께 반영해요.",
     adjust: [{ by: "sex", note: "성별 차이가 있어요.", source: SOURCES.refIntervals }],
   },
@@ -320,6 +331,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 2,
     typicalRef: { low: 6.6, high: 8.3 },
+    short: "혈액 속 단백질 전체",
     explain: "혈액 속 단백질 전체예요. 알부민과 글로불린을 더한 값이라 둘을 같이 봐요.",
     adjust: [{ by: "age", note: "나이에 따라 분포가 달라져요.", source: SOURCES.refIntervals }],
   },
@@ -333,6 +345,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 0,
     typicalRef: { low: 140, high: 271 },
+    short: "거의 모든 세포에 있는 효소",
     explain:
       "거의 모든 세포에 있는 효소라 어디가 상했는지는 알려주지 않아요. 다른 항목과 같이 봐야 뜻이 생겨요.",
     adjust: [{ by: "age", note: "나이에 따라 분포가 달라져요.", source: SOURCES.refIntervals }],
@@ -349,6 +362,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "upper",
     decimals: 0,
     typicalRef: { high: 260, text: "M < 260" },
+    short: "근육을 쓰면 오르는 효소",
     explain:
       "근육에 있는 효소예요. 근육을 많이 쓰면 올라가요. **검사 며칠 전 운동 여부를 모르면 해석할 수 없는** 대표 항목이에요.",
     adjust: [
@@ -383,6 +397,7 @@ export const ANALYTES: Analyte[] = [
     decimals: 0,
     primary: true,
     typicalRef: { high: 129 },
+    short: "심혈관 위험과 가장 직접 이어지는 지질",
     explain:
       "혈관 벽에 쌓이는 쪽 콜레스테롤이에요. 지질 항목 중 심혈관 위험과 가장 직접 이어져요.",
     decisionLimits: [
@@ -421,6 +436,7 @@ export const ANALYTES: Analyte[] = [
     decimals: 0,
     primary: true,
     typicalRef: { high: 150, text: "Normal < 150 / Borderline 150~199 / High 200~499" },
+    short: "직전 식사에 크게 흔들리는 지방",
     explain:
       "음식에서 온 지방이 혈액에 떠 있는 형태예요. **직전 식사에 크게 좌우돼요** — 공복이 아니었다면 높게 나와요.",
     decisionLimits: [
@@ -463,6 +479,7 @@ export const ANALYTES: Analyte[] = [
     higherIsBetter: true,
     decimals: 1,
     typicalRef: { low: 40, text: "Low < 40 / High ≥ 60" },
+    short: "높을수록 좋은 콜레스테롤",
     explain: "남는 콜레스테롤을 간으로 되돌리는 쪽이에요. 이 항목은 높은 쪽이 좋아요.",
     adjust: [
       { by: "sex", note: "여성이 높은 편이에요.", source: SOURCES.refIntervals },
@@ -480,6 +497,7 @@ export const ANALYTES: Analyte[] = [
     lowerIsBetter: true,
     decimals: 0,
     typicalRef: { high: 200, text: "Desirable < 200 / Borderline 200~239 / High ≥ 240" },
+    short: "콜레스테롤 전체를 합친 값",
     explain:
       "HDL·LDL·중성지방을 모두 합친 값이에요. 총량만으로는 판단이 어려워 LDL과 HDL을 나눠서 봐요.",
     adjust: [{ by: "age", note: "나이에 따라 분포가 올라가요.", source: SOURCES.refIntervals }],
@@ -498,6 +516,7 @@ export const ANALYTES: Analyte[] = [
     decimals: 1,
     primary: true,
     typicalRef: { high: 5.6, text: "정상 ≤5.6 / 당뇨 고위험군 5.7~6.4 / 당뇨 ≥6.5" },
+    short: "지난 2~3개월 혈당의 평균",
     explain:
       "지난 2~3개월 혈당의 평균을 반영해요. 하루 컨디션에 흔들리지 않아서 공복혈당보다 안정적이에요.",
     decisionLimits: [
@@ -524,6 +543,7 @@ export const ANALYTES: Analyte[] = [
     lowerIsBetter: true,
     decimals: 0,
     typicalRef: { low: 70, high: 99 },
+    short: "채혈 순간의 혈당",
     explain:
       "채혈 시점의 혈당이에요. 공복 여부에 크게 좌우돼요. 한 번 높다고 해서 바로 뜻이 생기지는 않아요.",
     decisionLimits: [
@@ -543,6 +563,7 @@ export const ANALYTES: Analyte[] = [
     lowerIsBetter: true,
     decimals: 0,
     typicalRef: { high: 38 },
+    short: "당화혈색소의 다른 단위",
     explain: "당화혈색소를 다른 단위로 표시한 값이에요. HbA1c와 같은 것을 가리켜요.",
   },
   {
@@ -555,6 +576,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "upper",
     lowerIsBetter: true,
     decimals: 0,
+    short: "당화혈색소를 혈당으로 환산한 값",
     explain: "당화혈색소를 평균 혈당으로 환산한 값이에요. 새로 잰 값이 아니라 계산된 값이에요.",
   },
 
@@ -571,6 +593,7 @@ export const ANALYTES: Analyte[] = [
     decimals: 2,
     primary: true,
     typicalRef: { low: 60 },
+    short: "신장이 피를 거르는 속도(추정)",
     explain:
       "신장이 피를 거르는 속도를 크레아티닌으로 **추정한** 값이에요. 직접 잰 게 아니라 계산이에요.",
     decisionLimits: [
@@ -616,6 +639,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 2,
     typicalRef: { low: 0.5, high: 1.2 },
+    short: "신장이 걸러 내는 근육 찌꺼기",
     explain:
       "근육이 쓰이고 남은 찌꺼기예요. 신장이 걸러 내보내요. **근육이 많으면 기본값이 높아요.**",
     adjust: [
@@ -647,6 +671,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 8, high: 23 },
+    short: "단백질이 분해되고 남은 질소",
     explain:
       "단백질이 분해되고 남은 질소예요. 신장 기능뿐 아니라 **탈수와 단백질 섭취량**에도 흔들려요.",
     adjust: [
@@ -674,6 +699,7 @@ export const ANALYTES: Analyte[] = [
     lowerIsBetter: true,
     decimals: 2,
     typicalRef: { low: 3.5, high: 7.2 },
+    short: "높으면 통풍과 이어지는 물질",
     explain:
       "퓨린이 분해되고 남은 물질이에요. 너무 높으면 관절에 결정으로 쌓여 통풍이 생길 수 있어요.",
     decisionLimits: [
@@ -709,6 +735,7 @@ export const ANALYTES: Analyte[] = [
       low: 30,
       text: "결핍 < 20 / 부족 20~30 / 충분 30~100 / 과다 > 100",
     },
+    short: "햇빛으로 만드는 뼈 비타민",
     explain:
       "햇빛을 받아 피부에서 만들어지고 음식으로도 들어와요. 뼈 대사에 쓰여요. 실내 생활이 길면 낮게 나오는 경우가 흔해요.",
     decisionLimits: [
@@ -738,6 +765,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 8.8, high: 10.6 },
+    short: "좁게 유지되는 뼈·신경 미네랄",
     explain: "뼈와 근육·신경에 쓰이는 미네랄이에요. 혈중 농도는 좁게 유지돼요.",
     adjust: [
       { by: "age", note: "나이에 따라 분포가 달라져요.", source: SOURCES.refIntervals },
@@ -754,6 +782,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 2,
     typicalRef: { low: 1.8, high: 2.6 },
+    short: "근육과 신경에 쓰이는 미네랄",
     explain: "근육과 신경 기능에 쓰이는 미네랄이에요. 몸속 대부분이 세포 안에 있어 혈액 값은 일부만 보여줘요.",
   },
 
@@ -768,6 +797,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 3,
     typicalRef: { low: 0.27, high: 4.2 },
+    short: "뇌가 갑상선에 보내는 신호",
     explain:
       "뇌가 갑상선에 보내는 신호예요. 갑상선 호르몬이 부족하면 신호를 더 크게 보내서 TSH가 올라가요.",
     adjust: [
@@ -789,6 +819,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 2,
     typicalRef: { low: 0.76, high: 1.7 },
+    short: "실제로 작용하는 갑상선 호르몬",
     explain: "실제로 몸에서 작용하는 갑상선 호르몬이에요. TSH와 짝지어 봐야 뜻이 분명해져요.",
   },
 
@@ -803,6 +834,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 13, high: 17.5 },
+    short: "산소를 나르는 단백질",
     explain: "적혈구 안에서 산소를 나르는 단백질이에요. 빈혈을 볼 때 가장 먼저 보는 값이에요.",
     adjust: [
       {
@@ -831,6 +863,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 40, high: 54 },
+    short: "혈액 중 적혈구의 부피 비율",
     explain: "혈액에서 적혈구가 차지하는 부피 비율이에요. 보통 혈색소의 약 3배쯤 돼요.",
     adjust: [{ by: "sex", note: "남성이 높아요.", source: SOURCES.eone }],
     crossInbody: [
@@ -853,6 +886,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 2,
     typicalRef: { low: 4.5, high: 6.5 },
+    short: "적혈구 수",
     explain: "적혈구 수예요. 혈색소·적혈구용적률과 함께 봐요.",
     adjust: [{ by: "sex", note: "남성이 높아요.", source: SOURCES.eone }],
   },
@@ -866,6 +900,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 2,
     typicalRef: { low: 4, high: 10 },
+    short: "감염과 싸우는 세포 수",
     explain: "감염과 싸우는 세포예요. 감염·염증·스트레스에 따라 오르내려요.",
   },
   {
@@ -878,6 +913,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 0,
     typicalRef: { low: 150, high: 450 },
+    short: "피를 굳게 하는 조각",
     explain: "피를 굳게 하는 조각이에요. 간 질환이 있으면 줄어들기도 해요.",
   },
   {
@@ -890,6 +926,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 80, high: 100 },
+    short: "적혈구 하나의 평균 크기",
     explain:
       "적혈구 하나의 평균 크기예요. 빈혈이 있을 때 **원인을 가르는 열쇠**가 돼요 — 작으면 철 결핍, 크면 비타민 B12·엽산 쪽을 봐요.",
   },
@@ -903,6 +940,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 28.2, high: 33.3 },
+    short: "적혈구 하나에 든 혈색소 양",
     explain: "적혈구 하나에 든 혈색소 양이에요. MCV와 같은 방향으로 움직여요.",
   },
   {
@@ -915,6 +953,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 32, high: 36 },
+    short: "적혈구 안 혈색소 농도",
     explain: "적혈구 안 혈색소의 농도예요. 혈색소를 적혈구용적률로 나눈 값이라 계산으로 검산할 수 있어요.",
   },
   {
@@ -927,6 +966,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 11, high: 15 },
+    short: "적혈구 크기가 고른 정도",
     explain: "적혈구 크기가 얼마나 들쭉날쭉한지예요. 크기가 섞이기 시작하면 먼저 움직이는 경우가 있어요.",
   },
   {
@@ -939,6 +979,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 9, high: 13 },
+    short: "혈소판 하나의 평균 크기",
     explain: "혈소판 하나의 평균 크기예요. 혈소판 수와 함께 봐요.",
   },
   {
@@ -951,6 +992,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 1,
     typicalRef: { low: 9, high: 17 },
+    short: "혈소판 크기가 고른 정도",
     explain: "혈소판 크기가 얼마나 고른지예요.",
   },
   {
@@ -963,6 +1005,7 @@ export const ANALYTES: Analyte[] = [
     refShape: "between",
     decimals: 0,
     typicalRef: { low: 50, high: 500 },
+    short: "알레르기에 반응하는 백혈구",
     explain: "알레르기와 기생충 반응에 관여하는 백혈구예요. 알레르기가 있으면 올라가기도 해요.",
   },
 ];

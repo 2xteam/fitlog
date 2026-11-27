@@ -102,6 +102,8 @@ export type CrossBlood = {
 
 export type InbodyKnowledge = {
   path: string;
+  /** 접힌 카드의 한 줄 요약 — **22자 안**. 긴 설명은 explain(펼친 안)으로 → components/Fold.tsx */
+  short?: string;
   explain: string;
   cutoff?: InbodyCutoff;
   adjust?: InbodyAdjust[];
@@ -111,6 +113,7 @@ export type InbodyKnowledge = {
 export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   {
     path: "composition.weight.value",
+    short: "하루에도 1~2kg 오르내리는 값",
     explain:
       "옷·수분·식사에 따라 하루 안에서도 1~2kg 오르내려요. 그래서 하루의 값보다 **같은 조건에서 잰 값들의 흐름**이 중요해요.",
     adjust: [
@@ -123,6 +126,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "muscleFat.skeletalMuscleMass.value",
+    short: "팔·다리·몸통 근육량의 합",
     explain:
       "팔·다리·몸통 근육량의 합이에요. 제지방량(체중 − 체지방량)보다 작아요. 근육은 한 달에 0.5~1kg만 늘어도 빠른 편이에요.",
     adjust: [
@@ -137,6 +141,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "derived.smi",
+    short: "키로 맞춘 사지근육량",
     explain:
       "사지근육량을 키(m)의 제곱으로 나눈 값이에요. 키가 다른 사람끼리 근육량을 견줄 수 있게 맞춘 지표라, **근감소증 판단에 쓰는 것은 근육량(kg)이 아니라 이 값**이에요.",
     cutoff: {
@@ -161,6 +166,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "obesity.percentBodyFat.value",
+    short: "체중 중 지방이 차지하는 비율",
     explain:
       "체지방량 ÷ 체중 × 100이에요. 몸무게가 같아도 이 값이 다르면 몸의 구성이 다르다는 뜻이에요.",
     cutoff: {
@@ -194,6 +200,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "obesity.bmi.value",
+    short: "근육과 지방을 못 가르는 체격 지표",
     explain:
       "체중 ÷ 키(m)²예요. 근육과 지방을 구분하지 못해서, **근육이 많은 사람은 BMI만으로 과체중으로 분류돼요.** 체지방률과 함께 봐야 해요.",
     cutoff: {
@@ -212,6 +219,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "research.visceralFatArea",
+    short: "배 속 장기 사이 지방의 넓이",
     explain:
       "배 속 장기 사이에 낀 지방의 단면적이에요. 피부 아래 지방보다 대사질환과 더 가깝게 이어져요.",
     cutoff: {
@@ -244,12 +252,14 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "research.visceralFatLevel",
+    short: "내장지방 정도를 단계로 본 값",
     explain:
       "내장지방 정도를 단계로 나타낸 값이에요. 보통 10 미만을 적정으로 봐요. 허리둘레와 함께 보세요.",
     cutoff: { high: 10, label: "인바디 자체 기준 (10 미만 적정)", source: INBODY_SOURCES.inbodyManual },
   },
   {
     path: "evaluation.ecwRatio",
+    short: "세포 바깥 물의 비율",
     explain:
       "몸 전체 수분 중 세포 **바깥**에 있는 물의 비율이에요. 세포 안팎의 물이 균형을 잃으면 올라가요.",
     cutoff: {
@@ -276,6 +286,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "evaluation.phaseAngle",
+    short: "세포막이 튼튼할수록 커지는 값",
     explain:
       "전류가 세포막을 지날 때 생기는 위상 차이예요. **세포막이 튼튼하고 세포가 많을수록 커져요.** 근육량과는 다른 것을 봐요 — 근육의 '양'이 아니라 '질'에 가까워요.",
     cutoff: {
@@ -299,6 +310,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "composition.totalBodyWater.value",
+    short: "몸 안의 물 전체",
     explain:
       "몸 안의 물 전체예요. 체중의 절반 이상을 차지해요. **인바디가 이 물을 재서 나머지를 추정하기 때문에**, 수분 상태가 흔들리면 다른 값도 함께 흔들려요.",
     adjust: [
@@ -321,23 +333,28 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "composition.protein.value",
+    short: "근육을 이루는 단백질 무게",
     explain:
       "근육을 이루는 단백질의 무게예요. 몸의 단백질은 대부분 근육에 있어서 골격근량과 같은 방향으로 움직여요.",
   },
   {
     path: "composition.mineral.value",
+    short: "뼈와 체액의 무기질",
     explain: "뼈와 체액에 있는 무기질이에요. 대부분이 뼈에 있어 짧은 기간에는 잘 변하지 않아요.",
   },
   {
     path: "composition.fatFreeMass.value",
+    short: "체중에서 지방을 뺀 나머지",
     explain: "체중에서 지방을 뺀 나머지예요. 근육·물·뼈·장기를 모두 포함해서 골격근량보다 커요.",
   },
   {
     path: "composition.bodyFatMass.value",
+    short: "몸에 있는 지방의 무게",
     explain: "몸에 있는 지방의 무게예요. 체지방률과 함께 보면 체중 변화가 지방인지 근육인지 알 수 있어요.",
   },
   {
     path: "research.bmr",
+    short: "가만히 있어도 쓰는 열량",
     explain:
       "가만히 있어도 쓰는 열량이에요. **근육량이 늘면 함께 올라가요.** 하루 소비량은 여기에 활동량을 곱해 어림잡아요.",
     adjust: [
@@ -351,6 +368,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "research.waistCircumference",
+    short: "내장지방을 가늠하는 허리둘레",
     explain:
       "배꼽 높이 허리둘레예요. 내장지방을 가늠하는 가장 손쉬운 지표라 대사증후군 기준에도 들어가요.",
     cutoff: {
@@ -362,20 +380,24 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "derived.waistToHeight",
+    short: "허리둘레를 키로 나눈 값",
     explain:
       "허리둘레 ÷ 키예요. 0.5 미만을 목표로 보는 방식이 널리 쓰여요 — \"허리둘레가 키의 절반을 넘지 않게\".",
     cutoff: { high: 0.5, label: "0.5 미만 권장", source: INBODY_SOURCES.vfaKorea },
   },
   {
     path: "research.ffmi",
+    short: "키로 맞춘 제지방량",
     explain: "제지방량을 키(m)²로 나눈 값이에요. 근육의 발달 정도를 키와 무관하게 견주려고 써요.",
   },
   {
     path: "research.fmi",
+    short: "키로 맞춘 체지방량",
     explain: "체지방량을 키(m)²로 나눈 값이에요. 체지방률과 달리 체중 변화에 덜 휘둘려요.",
   },
   {
     path: "evaluation.inbodyScore",
+    short: "기종별 자체 계산 점수",
     explain:
       "인바디가 자체 계산한 점수예요. **진료지침의 지표가 아니라 기종별 자체 산식**이라, 기종이 바뀌면 점수도 달라질 수 있어요.",
     adjust: [
@@ -388,33 +410,40 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "research.bcm",
+    short: "실제로 대사하는 세포의 무게",
     explain: "체세포량. 실제로 대사를 하는 세포의 무게예요. 영양 상태를 볼 때 써요.",
   },
   {
     path: "research.obesityDegree",
+    short: "표준체중 대비 현재 체중",
     explain: "표준체중 대비 현재 체중의 비율이에요. BMI와 마찬가지로 근육과 지방을 구분하지 못해요.",
   },
   {
     path: "composition.intracellularWater.value",
+    short: "세포 안의 물",
     explain:
       "세포 **안**에 있는 물이에요. 근육 세포가 많을수록 커져서, 골격근량과 같은 방향으로 움직여요.",
   },
   {
     path: "composition.extracellularWater.value",
+    short: "세포 바깥의 물",
     explain:
       "세포 **바깥**(혈액·조직 사이)에 있는 물이에요. 이 값만 늘면 붓는 쪽을 의심해요. 세포외수분비와 함께 보세요.",
   },
   {
     path: "composition.boneMineral.value",
+    short: "뼈에 든 무기질",
     explain: "무기질 중 뼈에 들어 있는 양이에요. 짧은 기간에는 거의 변하지 않아요.",
   },
   {
     path: "composition.softLeanMass.value",
+    short: "근육과 물을 합친 무게",
     explain:
       "제지방량에서 뼈를 뺀 값이에요. 근육과 물을 합친 것에 가까워서 **골격근량과는 다른 값**이에요. 둘을 헷갈리기 쉬워요.",
   },
   {
     path: "obesity.waistHipRatio.value",
+    short: "지방이 배에 몰렸는지 보는 비율",
     explain:
       "허리둘레 ÷ 엉덩이둘레예요. 지방이 배에 몰려 있는지를 봐요. 같은 체지방률이라도 이 값이 높으면 대사 위험이 더 큰 편이에요.",
     cutoff: {
@@ -426,6 +455,7 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "research.recommendedCalories",
+    short: "추정한 하루 권장 열량",
     explain:
       "인바디가 목표를 기준으로 계산한 하루 권장 섭취 열량이에요. **직접 잰 값이 아니라 추정**이라 참고선으로만 쓰세요.",
     adjust: [
@@ -438,19 +468,23 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "research.bmc",
+    short: "뼈에 든 무기질의 양",
     explain: "뼈에 든 무기질의 양이에요. 골밀도 검사와는 다른 값이라 뼈 건강 판단에 그대로 쓰지 않아요.",
   },
   {
     path: "research.armCircumference",
+    short: "위팔의 둘레",
     explain: "위팔의 둘레예요. 근육과 지방을 모두 포함해서, 아래 상완근육둘레와 함께 봐야 뜻이 생겨요.",
   },
   {
     path: "research.armMuscleCircumference",
+    short: "위팔 근육만 본 둘레",
     explain:
       "위팔 둘레에서 피하지방을 뺀 값이에요. 팔의 근육만 따로 본 값이라 영양 상태 평가에 쓰여요.",
   },
   {
     path: "research.bodyDevelopmentScore",
+    short: "기종별 자체 발달 점수",
     explain:
       "인바디가 자체 산식으로 계산한 신체 발달 점수예요. 진료지침의 지표가 아니라 기종별 자체 값이에요.",
     adjust: [
@@ -463,20 +497,24 @@ export const INBODY_KNOWLEDGE: InbodyKnowledge[] = [
   },
   {
     path: "control.targetWeight",
+    short: "인바디가 계산한 적정체중",
     explain:
       "인바디가 표준 체지방률을 기준으로 계산한 체중이에요. 사람마다 목표가 다르니 참고로만 보세요.",
   },
   {
     path: "control.weightControl",
+    short: "적정체중까지 남은 양",
     explain:
       "적정체중까지 얼마나 남았는지 인바디가 계산한 값이에요. 목표는 사람마다 달라서 참고로만 보세요.",
   },
   {
     path: "control.fatControl",
+    short: "줄이면 좋을 지방량",
     explain: "지방을 얼마나 줄이면 좋을지 인바디가 제안한 값이에요.",
   },
   {
     path: "control.muscleControl",
+    short: "늘리면 좋을 근육량",
     explain: "근육을 얼마나 늘리면 좋을지 인바디가 제안한 값이에요.",
   },
 ];
@@ -531,6 +569,14 @@ export type InbodyFlag = {
   repeated: boolean;
   knowledge?: InbodyKnowledge;
 };
+
+/**
+ * 그 항목의 표준범위 — 결과지 인쇄값이 있으면 그것, 없으면 카탈로그 기준(성별).
+ * 측정 상세 화면이 줄마다 상태 낱말을 붙일 때도 쓴다.
+ */
+export function fieldRange(row: unknown, f: FieldDef, gender: string | null | undefined) {
+  return rangeOf(row, f, gender);
+}
 
 function rangeOf(
   row: unknown,

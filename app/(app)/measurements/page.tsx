@@ -12,12 +12,15 @@ import {
   FIELDS,
   PRIMARY_FIELDS,
   buildRadarAxes,
+  GROUP_LABELS,
   groupFields,
+  groupOf,
   pick,
 } from "@/lib/inbody";
 import { flaggedFields, knowledgeOf, type InbodyFlag } from "@/lib/inbodyKnowledge";
 import { inbodyCommonGuidance, inbodyGuidanceFor } from "@/lib/inbodyGuidance";
-import { EvidenceLegend, GuidanceList } from "@/components/GuidanceList";
+import { EvidenceLegend, GuidanceTips } from "@/components/GuidanceList";
+import { FoldCard, FoldSec, RangeBar, Rich, numberer } from "@/components/Fold";
 
 /**
  * Inbody — 기록을 읽는 화면 하나.
@@ -184,14 +187,30 @@ export default function InbodyPage() {
         {latest ? (
           <div style={{ marginTop: 30 }}>
             <p className="eyebrow" style={{ margin: "0 0 2px" }}>
-              이번에 벗어난 항목 · {flagged.length}
+              FLAGGED <span className="eyebrow-ko">이번에 벗어난 항목</span>
             </p>
-            {flagged.length === 0 ? (
-              <p className="lead" style={{ marginTop: 8 }}>
-                표준범위를 벗어난 항목이 없어요.
-              </p>
-            ) : (
-              <div style={{ marginTop: 14, display: "grid", gap: 14 }}>
+            {/* 한눈에 — 숫자를 먼저 말하고 칩으로 어떤 항목인지 (피검사와 같은 모양) */}
+            <p className="glance">
+              {flagged.length === 0 ? (
+                <>범위를 볼 수 있는 항목이 모두 표준 안이에요.</>
+              ) : (
+                <>
+                  <em>{flagged.length}개</em>가 표준범위를 벗어났어요.
+                  {repeatedText(flagged)}
+                </>
+              )}
+            </p>
+            {flagged.length > 0 ? (
+              <div className="dot-chips">
+                {flagged.map((f) => (
+                  <span key={f.field.path} className={`dot-chip ${f.concerning ? "dot-chip--bad" : "dot-chip--warn"}`}>
+                    {f.field.label} {statusText(f)}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {flagged.length === 0 ? null : (
+              <div style={{ marginTop: 18, display: "grid", gap: 12 }}>
                 {flagged.map((f) => (
                   <InbodyFlagCard key={f.field.path} flag={f} />
                 ))}
@@ -252,7 +271,7 @@ export default function InbodyPage() {
         <Sheet eyebrow="HOW TO READ" headline="수치를 읽을 때">
           <div style={{ marginTop: 16 }}>
             <EvidenceLegend />
-            <GuidanceList items={inbodyCommonGuidance()} />
+            <GuidanceTips items={inbodyCommonGuidance()} plain />
             <p className="field-hint" style={{ marginTop: 14, lineHeight: 1.7 }}>
               이 화면은 기록을 읽고 생활 습관을 안내하는 데까지예요. 진단이나 처방은 하지
               않아요. 몸에 이상이 느껴지면 진료를 받아보세요.
@@ -327,207 +346,124 @@ export default function InbodyPage() {
 }
 
 
+function statusText(f: InbodyFlag): string {
+  return f.status === "high" ? "표준 이상" : "표준 이하";
+}
+
+/** 「체지방률은 두 번 연속이에요.」 — 두 번 연속 벗어난 항목이 있을 때만 */
+function repeatedText(flagged: InbodyFlag[]): string {
+  const rep = flagged.filter((f) => f.repeated).map((f) => f.field.label);
+  if (rep.length === 0) return "";
+  const last = rep[rep.length - 1];
+  const code = last.charCodeAt(last.length - 1) - 0xac00;
+  const josa = code >= 0 && code <= 11171 && code % 28 !== 0 ? "은" : "는";
+  return ` ${rep.join("·")}${josa} 두 번 연속이에요.`;
+}
+
 /**
- * 표준범위를 벗어난 항목 한 건.
- * 값 · 무엇인지 · 어떻게 읽을지 · 무엇을 해볼지를 한자리에 둔다.
- * 피검사의 같은 카드와 모양을 맞춰, 탭을 오가도 같은 앱으로 읽히게 한다.
+ * 표준범위를 벗어난 항목 한 건 — 접는 카드(2026-11-27, 피검사와 같은 모양).
+ *
+ *   접힌 상태: 구획 · 상태 칩 → 이름 · 값 → 막대 → 한 줄 요약(knowledge.short)
+ *   펼친 안:   01 무엇인가요(설명 · 일반 기준이면 그 출처) → 함께 볼 것(측정 방법 · 조건) → 해볼 것(권고)
  */
 function InbodyFlagCard({ flag: f }: { flag: InbodyFlag }) {
-  const [open, setOpen] = useState(false);
   const items = inbodyGuidanceFor(f.field.path, f.status);
-  const tone = f.concerning ? "var(--danger)" : "var(--warning)";
+  const chip = f.concerning ? "dot-chip dot-chip--bad" : "dot-chip dot-chip--warn";
+  const next = numberer();
 
   const rangeText =
     f.low != null && f.high != null
       ? `${f.low} ~ ${f.high}`
       : f.high != null
-        ? `${f.high} 이하`
+        ? `≤ ${f.high}`
         : f.low != null
-          ? `${f.low} 이상`
+          ? `≥ ${f.low}`
           : "";
 
+  const hint = [
+    "설명",
+    f.knowledge?.adjust?.length ? "함께 볼 것" : null,
+    items.length ? `권고 ${items.length}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: "var(--radius-md)",
-        background: "var(--bg-card)",
-        padding: "16px 18px",
-      }}
+    <FoldCard
+      hint={hint}
+      head={
+        <>
+          <span className="fold-meta">
+            <span className="fold-cat">{GROUP_LABELS[groupOf(f.field.path)] ?? ""}</span>
+            <span className={chip}>{statusText(f)}</span>
+            {f.repeated ? <span className="dot-chip dot-chip--bad">두 번 연속</span> : null}
+          </span>
+          <span style={{ display: "block", marginTop: 10 }}>
+            <RangeBar
+              label={f.field.label}
+              value={f.value}
+              unit={f.field.unit}
+              low={f.low}
+              high={f.high}
+              tone={f.concerning ? "bad" : "warn"}
+              foot={`표준 ${rangeText}${f.printed ? "" : " · 일반 기준"}`}
+              status={statusText(f)}
+            />
+          </span>
+          {f.knowledge?.short ? <span className="fold-one">{f.knowledge.short}</span> : null}
+        </>
+      }
     >
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{f.field.label}</span>
-        <span
-          style={{
-            padding: "2px 8px",
-            borderRadius: 999,
-            background: f.concerning ? "var(--danger-subtle)" : "var(--point-subtle)",
-            color: tone,
-            fontSize: "0.66rem",
-            fontWeight: 700,
-          }}
-        >
-          {f.status === "high" ? "표준 이상" : "표준 이하"}
-        </span>
-        {f.repeated ? (
-          <span
-            style={{
-              padding: "2px 8px",
-              borderRadius: 999,
-              background: "var(--danger-subtle)",
-              color: "var(--danger)",
-              fontSize: "0.66rem",
-              fontWeight: 700,
-            }}
-          >
-            두 번 연속
-          </span>
+      <FoldSec n={next()} en="What" ko="무엇인가요">
+        {f.knowledge?.explain ? (
+          <p className="fbody">
+            <Rich text={f.knowledge.explain} />
+          </p>
         ) : null}
-      </div>
-
-      <div
-        style={{
-          marginTop: 10,
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: 10,
-        }}
-      >
-        <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-          표준 {rangeText}
-        </span>
-        <span style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-          <span
-            style={{
-              fontSize: "1.3rem",
-              fontWeight: 800,
-              letterSpacing: "-0.02em",
-              fontVariantNumeric: "tabular-nums",
-              color: tone,
-            }}
-          >
-            {f.value}
-          </span>
-          <span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-            {f.field.unit}
-          </span>
-        </span>
-      </div>
-
-      {/*
-        판정에 쓴 기준이 결과지에서 온 게 아니면 밝힌다.
-        기준 이름을 문장 안에 넣으면 조사가 어긋난다("…갈려요)으로 표시했어요").
-        그래서 문장과 기준을 줄로 나눈다.
-      */}
-      {!f.printed ? (
-        <div style={{ marginTop: 8 }}>
-          <p className="field-hint" style={{ margin: 0, fontSize: "0.68rem" }}>
-            결과지에 표준범위가 없어 일반 기준으로 표시했어요.
-          </p>
-          <p className="field-hint" style={{ margin: "2px 0 0", fontSize: "0.68rem" }}>
-            기준 · {f.rangeLabel ?? "—"}
-            {f.rangeSource
-              ? f.rangeSource.url
-                ? " · "
-                : ` · ${f.rangeSource.name}`
-              : ""}
-            {f.rangeSource?.url ? (
-              <a
-                href={f.rangeSource.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--accent)" }}
-              >
-                {f.rangeSource.name} ↗
-              </a>
+        {/* 판정 기준이 결과지에서 온 게 아니면 밝힌다 — 문장과 기준을 줄로 나눈다(조사가 어긋나서) */}
+        {!f.printed ? (
+          <div className="fsoft" style={{ marginTop: 10 }}>
+            <p className="fbody">결과지에 표준범위가 없어 일반 기준으로 판정했어요.</p>
+            <p className="fbody">
+              <strong>기준</strong> · {f.rangeLabel ?? "—"}
+            </p>
+            {f.rangeSource ? (
+              f.rangeSource.url ? (
+                <a className="fsrc" href={f.rangeSource.url} target="_blank" rel="noopener noreferrer">
+                  {f.rangeSource.name} ↗
+                </a>
+              ) : (
+                <span className="fsrc">{f.rangeSource.name}</span>
+              )
             ) : null}
-          </p>
-        </div>
-      ) : null}
-
-      {f.knowledge?.explain ? (
-        <p
-          style={{
-            margin: "12px 0 0",
-            fontSize: "0.82rem",
-            lineHeight: 1.7,
-            color: "var(--text-secondary)",
-          }}
-        >
-          {f.knowledge.explain.replace(/\*\*/g, "")}
-        </p>
-      ) : null}
+          </div>
+        ) : null}
+      </FoldSec>
 
       {f.knowledge?.adjust?.length ? (
-        <div
-          style={{
-            marginTop: 12,
-            padding: "12px 14px",
-            borderRadius: "var(--radius-sm)",
-            background: "var(--accent-subtle)",
-          }}
-        >
-          <p
-            style={{
-              margin: "0 0 6px",
-              fontSize: "0.64rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "var(--accent)",
-            }}
-          >
-            읽을 때 함께 볼 것
-          </p>
+        <FoldSec n={next()} en="Read with" ko="함께 볼 것">
           {f.knowledge.adjust.map((a, i) => (
-            <p
-              key={i}
-              style={{
-                margin: i === 0 ? 0 : "6px 0 0",
-                fontSize: "0.78rem",
-                lineHeight: 1.65,
-                color: "var(--text-secondary)",
-              }}
-            >
-              {a.note.replace(/\*\*/g, "")}
-            </p>
+            <div key={i} className="fsoft">
+              <p className="fbody">
+                <Rich text={a.note} />
+              </p>
+            </div>
           ))}
-        </div>
+        </FoldSec>
       ) : null}
 
       {items.length > 0 ? (
-        <div style={{ marginTop: 14 }}>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            style={{ padding: "8px 14px", fontSize: 13 }}
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-          >
-            {open ? "권장사항 접기" : `권장사항 ${items.length}가지 보기`}
-            <span
-              aria-hidden="true"
-              style={{
-                marginLeft: 6,
-                fontSize: "0.7rem",
-                display: "inline-block",
-                transform: open ? "rotate(180deg)" : "none",
-                transition: "transform .15s ease",
-              }}
-            >
-              ▼
-            </span>
-          </button>
-
-          {open ? (
-            <div style={{ marginTop: 14 }}>
-              <GuidanceList items={items} />
-            </div>
-          ) : null}
-        </div>
+        <FoldSec n={next()} en="Try" ko="해볼 것">
+          <GuidanceTips items={items} />
+        </FoldSec>
       ) : null}
-    </div>
+
+      {f.repeated ? (
+        <p className="ffine">
+          직전 기록에서도 같은 쪽으로 벗어났어요. 같은 조건(아침 공복 · 운동 전)에서 잰 값인지 함께 보세요.
+        </p>
+      ) : null}
+    </FoldCard>
   );
 }
 

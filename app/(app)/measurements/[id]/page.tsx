@@ -7,6 +7,8 @@ import { Sheet } from "@/components/Sheet";
 import { BodyRadar, RADAR_SLOTS } from "@/components/BodyRadar";
 import { useProfile } from "@/lib/useProfile";
 import { NoteEditor } from "@/components/RecordNote";
+import { FoldMore, RangeBar } from "@/components/Fold";
+import { fieldRange, knowledgeOf } from "@/lib/inbodyKnowledge";
 import { loadSession, type SessionUser } from "@/lib/session";
 import {
   FIELDS,
@@ -115,15 +117,56 @@ export default function MeasurementDetailPage() {
         </div>
       </Sheet>
 
-      {groups.map((g) => (
-        <Sheet key={g.key} eyebrow="VALUES" headline={g.label}>
-          <div style={{ marginTop: 16 }}>
-            {g.fields.map((f) => (
-              <ValueRow key={f.path} row={row} field={f} />
-            ))}
-          </div>
-        </Sheet>
-      ))}
+      {/*
+        구획마다 「한눈에」 한 문장 → 표준 밖 항목만 막대로 → 나머지(표준 안 · 기준 없음)는 접는다.
+        36개를 다 펼쳐 두면 무엇을 봐야 하는지 묻힌다 (2026-11-27, 피검사와 같은 읽는 순서)
+      */}
+      {groups.map((g) => {
+        const lines = g.fields.map((f) => lineOf(row, f, profile?.gender ?? null));
+        const out = lines.filter((l) => l.status === "high" || l.status === "low");
+        const rest = lines.filter((l) => !(l.status === "high" || l.status === "low"));
+        const ranged = lines.filter((l) => l.status !== "none").length;
+        return (
+          <Sheet key={g.key} eyebrow="VALUES" headline={g.label}>
+            {ranged > 0 ? (
+              <p className="glance" style={{ fontSize: "1.05rem" }}>
+                {out.length === 0 ? (
+                  <>범위가 있는 {ranged}개 모두 표준 안이에요.</>
+                ) : (
+                  <>
+                    {ranged}개 중 <em>{out.length}개</em>가 표준 밖이에요.
+                  </>
+                )}
+              </p>
+            ) : null}
+            <div style={{ marginTop: 14 }}>
+              {out.map((l) => (
+                <ValueLine key={l.field.path} line={l} />
+              ))}
+            </div>
+            {rest.length > 0 ? (
+              out.length === 0 && ranged === 0 ? (
+                <div>
+                  {rest.map((l) => (
+                    <ValueLine key={l.field.path} line={l} />
+                  ))}
+                </div>
+              ) : (
+                <div style={{ marginTop: out.length ? 12 : 0 }}>
+                  <FoldMore
+                    label={out.length ? `나머지 ${rest.length}개 보기` : `${rest.length}개 모두 보기`}
+                    hint={restHint(rest)}
+                  >
+                    {rest.map((l) => (
+                      <ValueLine key={l.field.path} line={l} />
+                    ))}
+                  </FoldMore>
+                </div>
+              )
+            ) : null}
+          </Sheet>
+        );
+      })}
 
       <SegmentalDetail row={row} />
 
@@ -237,74 +280,85 @@ export default function MeasurementDetailPage() {
   );
 }
 
-/** 값 한 줄 — 결과지에 인쇄된 표준범위가 있으면 막대로 위치를 보여준다 */
-function ValueRow({ row, field }: { row: Row; field: FieldDef }) {
-  const value = pick(row, field.path);
-  const base = field.path.replace(/\.value$/, "");
-  const min = pick(row, `${base}.min`);
-  const max = pick(row, `${base}.max`);
-  const inRange =
-    min != null && max != null && value != null ? value >= min && value <= max : null;
-  const ratio =
-    min != null && max != null && value != null && max > min
-      ? Math.min(1, Math.max(0, (value - min) / (max - min)))
-      : null;
+type Line = {
+  field: FieldDef;
+  value: number;
+  low: number | null;
+  high: number | null;
+  printed: boolean;
+  /** none = 범위가 없어 판정하지 않음 */
+  status: "low" | "normal" | "high" | "none";
+  concerning: boolean;
+};
 
-  return (
-    <div style={{ padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          gap: 10,
-        }}
-      >
-        <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
-          {field.label}
-        </span>
-        <span style={{ fontWeight: 700 }}>
-          {value}
-          <span style={{ fontSize: "0.7rem", marginLeft: 3 }}>{field.unit}</span>
-        </span>
-      </div>
+/** 값 한 줄의 판정 — 결과지 인쇄 범위, 없으면 카탈로그 일반 기준(성별) */
+function lineOf(row: Row, field: FieldDef, gender: string | null): Line {
+  const value = pick(row, field.path) as number;
+  const r = fieldRange(row, field, gender);
+  const low = r?.low ?? null;
+  const high = r?.high ?? null;
+  const status: Line["status"] = !r
+    ? "none"
+    : high != null && value > high
+      ? "high"
+      : low != null && value < low
+        ? "low"
+        : "normal";
+  const concerning = field.lowerIsBetter ? status === "high" : status === "low";
+  return { field, value, low, high, printed: r?.printed ?? false, status, concerning };
+}
 
-      {ratio != null ? (
-        <div style={{ marginTop: 8 }}>
-          <div
-            style={{
-              position: "relative",
-              height: 5,
-              borderRadius: 999,
-              background: "var(--accent-subtle)",
-            }}
-          >
-            <span
-              style={{
-                position: "absolute",
-                left: `calc(${ratio * 100}% - 4px)`,
-                top: -2,
-                width: 9,
-                height: 9,
-                borderRadius: 999,
-                background: inRange ? "var(--accent)" : "var(--point)",
-              }}
-            />
-          </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginTop: 4,
-              fontSize: 10,
-              color: "var(--text-muted)",
-            }}
-          >
-            <span>{min}</span>
-            <span>표준범위</span>
-            <span>{max}</span>
-          </div>
+function restHint(rest: Line[]): string {
+  const normal = rest.filter((l) => l.status === "normal").length;
+  const none = rest.length - normal;
+  return [normal ? `표준 ${normal}` : null, none ? `기준 없음 ${none}` : null].filter(Boolean).join(" · ");
+}
+
+const STATUS_WORD: Record<Line["status"], string> = {
+  low: "표준 이하",
+  normal: "표준",
+  high: "표준 이상",
+  none: "",
+};
+
+/**
+ * 값 한 줄 — 범위가 있으면 막대 + 상태 낱말, 없으면 이름 · 값만.
+ * 표준 밖이면 한 줄 요약(knowledge.short)을 붙인다.
+ */
+function ValueLine({ line: l }: { line: Line }) {
+  const range =
+    l.low != null && l.high != null ? `${l.low} ~ ${l.high}` : l.high != null ? `≤ ${l.high}` : l.low != null ? `≥ ${l.low}` : "";
+  if (l.status === "none") {
+    return (
+      <div className="vline">
+        <div className="vline-plain">
+          <span className="n">{l.field.label}</span>
+          <span className="v">
+            {l.value}
+            {l.field.unit ? <small>{l.field.unit}</small> : null}
+          </span>
         </div>
+      </div>
+    );
+  }
+  const off = l.status === "high" || l.status === "low";
+  const short = off ? knowledgeOf(l.field.path)?.short : undefined;
+  return (
+    <div className="vline">
+      <RangeBar
+        label={l.field.label}
+        value={l.value}
+        unit={l.field.unit}
+        low={l.low}
+        high={l.high}
+        tone={!off ? "ok" : l.concerning ? "bad" : "warn"}
+        foot={`표준 ${range}${l.printed ? "" : " · 일반 기준"}`}
+        status={STATUS_WORD[l.status]}
+      />
+      {short ? (
+        <p className="fold-one" style={{ marginTop: 8, fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+          {short}
+        </p>
       ) : null}
     </div>
   );

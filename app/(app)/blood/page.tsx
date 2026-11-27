@@ -7,7 +7,8 @@ import { Sheet } from "@/components/Sheet";
 import { FieldRow } from "@/components/TrendChart";
 import { BloodGauge } from "@/components/BloodGauge";
 import { BloodRadar } from "@/components/BloodRadar";
-import { EvidenceLegend, GuidanceList } from "@/components/GuidanceList";
+import { EvidenceLegend, GuidanceTips } from "@/components/GuidanceList";
+import { FoldCard, FoldSec, Rich, numberer } from "@/components/Fold";
 import { loadSession, type SessionUser } from "@/lib/session";
 import {
   availableCodes,
@@ -19,7 +20,7 @@ import {
   type BloodRow,
   type Flagged,
 } from "@/lib/blood";
-import { PRIMARY_ANALYTES, groupByPanel } from "@/lib/bloodCatalog";
+import { PANEL_LABELS, PRIMARY_ANALYTES, groupByPanel } from "@/lib/bloodCatalog";
 import { commonGuidance, guidanceFor } from "@/lib/bloodGuidance";
 
 /**
@@ -131,14 +132,30 @@ export default function BloodPage() {
         {latest ? (
           <div style={{ marginTop: 30 }}>
             <p className="eyebrow" style={{ margin: "0 0 2px" }}>
-              이번에 벗어난 항목 · {flagged.length}
+              FLAGGED <span className="eyebrow-ko">이번에 벗어난 항목</span>
             </p>
-            {flagged.length === 0 ? (
-              <p className="lead" style={{ marginTop: 8 }}>
-                참고구간을 벗어난 항목이 없어요.
-              </p>
-            ) : (
-              <div style={{ marginTop: 14, display: "grid", gap: 14 }}>
+            {/* 한눈에 — 숫자를 먼저 말하고 칩으로 어떤 항목인지 (러너노트 맛평가의 요약 자리) */}
+            <p className="glance">
+              {flagged.length === 0 ? (
+                <>항목 {latest.results.length}개 모두 참고구간 안이에요.</>
+              ) : (
+                <>
+                  {latest.results.length}개 중 <em>{flagged.length}개</em>가 참고구간을 벗어났어요.
+                  {repeatedText(flagged)}
+                </>
+              )}
+            </p>
+            {flagged.length > 0 ? (
+              <div className="dot-chips">
+                {flagged.map((f) => (
+                  <span key={f.analyte.code} className={`dot-chip ${f.concerning ? "dot-chip--bad" : "dot-chip--warn"}`}>
+                    {f.analyte.code} {STATUS_LABELS[f.status]}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {flagged.length === 0 ? null : (
+              <div style={{ marginTop: 18, display: "grid", gap: 12 }}>
                 {/* 셋 이상이면 벗어난 항목만으로 레이더를 하나 더 — 얼마나 벗어났는지 한눈에 (2026-09-09) */}
                 {flagged.length >= 3 ? (
                   <BloodRadar
@@ -211,7 +228,7 @@ export default function BloodPage() {
         <Sheet eyebrow="HOW TO READ" headline="수치를 읽을 때">
           <div style={{ marginTop: 16 }}>
             <EvidenceLegend />
-            <GuidanceList items={commonGuidance()} />
+            <GuidanceTips items={commonGuidance()} plain />
             <p className="field-hint" style={{ marginTop: 14, lineHeight: 1.7 }}>
               이 화면은 기록을 읽고 생활 습관을 안내하는 데까지예요. 진단이나 처방은 하지
               않아요. 값이 이어서 벗어나거나 몸에 이상이 느껴지면 진료를 받아보세요.
@@ -285,7 +302,21 @@ export default function BloodPage() {
 
 /* ────────────────────────────────────────────────────────── */
 
-/** 벗어난 항목 한 건 — 값·설명·인바디 교차·권고를 한자리에 */
+/** 「LDL은 두 번 연속이에요.」 — 두 번 연속 벗어난 항목이 있을 때만 */
+function repeatedText(flagged: Flagged[]): string {
+  const rep = flagged.filter((f) => f.repeated).map((f) => f.analyte.code);
+  if (rep.length === 0) return "";
+  return ` ${rep.join("·")}${rep.length > 1 ? "는" : "은"} 두 번 연속이에요.`;
+}
+
+/**
+ * 벗어난 항목 한 건 — 접는 카드(2026-11-27).
+ *
+ *   접힌 상태: 구획 · 상태 칩 → 이름 · 값 → 막대 → 한 줄 요약(analyte.short)
+ *   펼친 안:   01 무엇인가요(설명 · 걸린 결정치) → 함께 볼 것(보정) → 인바디와 함께 → 해볼 것(권고)
+ *
+ * 긴 글은 모두 펼친 안으로 보냈다. 접힌 카드만 훑어도 「무엇이 · 얼마나 · 어느 쪽으로」는 읽힌다.
+ */
 function FlaggedCard({
   flagged: f,
   cross,
@@ -293,183 +324,102 @@ function FlaggedCard({
   flagged: Flagged;
   cross: ReturnType<typeof crossNotesFor>;
 }) {
-  const [open, setOpen] = useState(false);
   const items = guidanceFor(f.analyte.code, f.status === "low" ? "low" : "high");
-  const tone = f.concerning ? "var(--danger)" : "var(--warning)";
+  const chip = f.concerning ? "dot-chip dot-chip--bad" : "dot-chip dot-chip--warn";
+  const value = f.result.value;
+  /* 이 값이 넘은 임상 결정치 — 카탈로그 순서(심한 쪽 먼저)에서 첫 번째 하나만 */
+  const limit =
+    value == null
+      ? undefined
+      : f.analyte.decisionLimits?.find((d) => (d.dir === "above" ? value >= d.at : value <= d.at));
+  const next = numberer();
+
+  const hint = [
+    "설명",
+    f.analyte.adjust?.length ? "함께 볼 것" : null,
+    cross.length ? "인바디" : null,
+    items.length ? `권고 ${items.length}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: "var(--radius-md)",
-        background: "var(--bg-card)",
-        padding: "16px 18px",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{f.analyte.label}</span>
-        <span
-          style={{
-            padding: "2px 8px",
-            borderRadius: 999,
-            background: f.concerning ? "var(--danger-subtle)" : "var(--point-subtle)",
-            color: tone,
-            fontSize: "0.66rem",
-            fontWeight: 700,
-          }}
-        >
-          {STATUS_LABELS[f.status]}
-        </span>
-        {f.repeated ? (
-          <span
-            style={{
-              padding: "2px 8px",
-              borderRadius: 999,
-              background: "var(--danger-subtle)",
-              color: "var(--danger)",
-              fontSize: "0.66rem",
-              fontWeight: 700,
-            }}
-          >
-            두 번 연속
+    <FoldCard
+      hint={hint}
+      head={
+        <>
+          <span className="fold-meta">
+            <span className="fold-cat">{PANEL_LABELS[f.analyte.panel]}</span>
+            <span className={chip}>{STATUS_LABELS[f.status]}</span>
+            {f.repeated ? <span className="dot-chip dot-chip--bad">두 번 연속</span> : null}
           </span>
-        ) : null}
-      </div>
-
-      <div style={{ marginTop: 12 }}>
-        <BloodGauge analyte={f.analyte} result={f.result} compact />
-      </div>
-
-      <p
-        style={{
-          margin: "12px 0 0",
-          fontSize: "0.82rem",
-          lineHeight: 1.7,
-          color: "var(--text-secondary)",
-        }}
-      >
-        {f.analyte.explain}
-      </p>
-
-      {/* 나이·성별·근육량 보정이 있는 항목이면 알린다 */}
-      {f.analyte.adjust?.length ? (
-        <div
-          style={{
-            marginTop: 12,
-            padding: "12px 14px",
-            borderRadius: "var(--radius-sm)",
-            background: "var(--accent-subtle)",
-          }}
-        >
-          <p
-            style={{
-              margin: "0 0 6px",
-              fontSize: "0.64rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "var(--accent)",
-            }}
-          >
-            읽을 때 함께 볼 것
+          <span style={{ display: "block", marginTop: 10 }}>
+            <BloodGauge analyte={f.analyte} result={f.result} />
+          </span>
+          {f.analyte.short ? <span className="fold-one">{f.analyte.short}</span> : null}
+        </>
+      }
+    >
+      <FoldSec n={next()} en="What" ko="무엇인가요">
+        <p className="fbody">
+          <Rich text={f.analyte.explain} />
+        </p>
+        {limit ? (
+          <p className="fbody">
+            <strong>
+              {limit.at} {limit.dir === "above" ? "이상" : "이하"}
+            </strong>{" "}
+            — {limit.means}
           </p>
+        ) : null}
+      </FoldSec>
+
+      {/* 나이·성별·근육량 보정이 있는 항목 */}
+      {f.analyte.adjust?.length ? (
+        <FoldSec n={next()} en="Read with" ko="함께 볼 것">
           {f.analyte.adjust.map((a, i) => (
-            <p
-              key={i}
-              style={{
-                margin: i === 0 ? 0 : "6px 0 0",
-                fontSize: "0.78rem",
-                lineHeight: 1.65,
-                color: "var(--text-secondary)",
-              }}
-            >
-              {a.note}
-            </p>
+            <div key={i} className="fsoft">
+              <p className="fbody">
+                <Rich text={a.note} />
+              </p>
+            </div>
           ))}
-        </div>
+        </FoldSec>
       ) : null}
 
       {/* 인바디 기록과 겹쳐야 보이는 맥락 — 이 앱만 할 수 있는 부분 */}
-      {cross.map((c, i) => (
-        <div
-          key={i}
-          style={{
-            marginTop: 12,
-            padding: "12px 14px",
-            borderRadius: "var(--radius-sm)",
-            background: "var(--point-subtle)",
-            borderLeft: "3px solid var(--point)",
-          }}
-        >
-          <p
-            style={{
-              margin: "0 0 6px",
-              fontSize: "0.64rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "var(--point-ink)",
-            }}
-          >
-            인바디 기록과 함께 보면 · {c.inbodyLabel} {c.inbodyValue}
-          </p>
-          <p
-            style={{
-              margin: 0,
-              fontSize: "0.8rem",
-              lineHeight: 1.7,
-              color: "var(--text-secondary)",
-            }}
-          >
-            {c.note}
-          </p>
-          {c.sourceUrl ? (
-            <p style={{ margin: "8px 0 0", fontSize: "0.72rem" }}>
-              <a
-                href={c.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--accent)" }}
-              >
-                {c.sourceName} ↗
-              </a>
-            </p>
-          ) : null}
-        </div>
-      ))}
+      {cross.length ? (
+        <FoldSec n={next()} en="With InBody" ko="인바디와 함께">
+          {cross.map((c, i) => (
+            <div key={i} className="fsoft fsoft--point">
+              <span className="fsoft-tag">
+                {c.inbodyLabel} {c.inbodyValue}
+              </span>
+              <p className="fbody">
+                <Rich text={c.note} />
+              </p>
+              {c.sourceUrl ? (
+                <a className="fsrc" href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  {c.sourceName} ↗
+                </a>
+              ) : null}
+            </div>
+          ))}
+        </FoldSec>
+      ) : null}
 
       {items.length > 0 ? (
-        <div style={{ marginTop: 14 }}>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            style={{ padding: "8px 14px", fontSize: 13 }}
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-          >
-            {open ? "권장사항 접기" : `권장사항 ${items.length}가지 보기`}
-            <span
-              aria-hidden="true"
-              style={{
-                marginLeft: 6,
-                fontSize: "0.7rem",
-                display: "inline-block",
-                transform: open ? "rotate(180deg)" : "none",
-                transition: "transform .15s ease",
-              }}
-            >
-              ▼
-            </span>
-          </button>
-
-          {open ? (
-            <div style={{ marginTop: 14 }}>
-              <GuidanceList items={items} />
-            </div>
-          ) : null}
-        </div>
+        <FoldSec n={next()} en="Try" ko="해볼 것">
+          <GuidanceTips items={items} />
+        </FoldSec>
       ) : null}
-    </div>
+
+      {f.repeated ? (
+        <p className="ffine">
+          직전 검사에서도 같은 쪽으로 벗어났어요. 이어서 벗어나면 진료에서 함께 상의해 보세요.
+        </p>
+      ) : null}
+    </FoldCard>
   );
 }
 

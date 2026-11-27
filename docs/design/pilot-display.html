@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FitLog 보여주기 파일럿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet" />
+<style>
+/* ── fitlog palette.css 라이트 그대로 — 앱은 밝은 모드만 쓴다(테마 고르는 화면 없음) ── */
+:root { color-scheme: light; }
+:root {
+  --radius-sm: 10px; --radius-md: 18px; --radius-lg: 24px;
+  --bg-primary: #f6f3fb; --bg-secondary: #efe9f7; --bg-card: #ffffff;
+  --border: rgba(150, 47, 191, 0.16); --border-subtle: rgba(150, 47, 191, 0.08); --border-strong: rgba(150, 47, 191, 0.42);
+  --text-primary: #1c1c1e; --text-secondary: #5c5866; --text-muted: #5f5b69;
+  --accent: #962fbf; --accent-subtle: rgba(150, 47, 191, 0.08); --accent-ink: #7a2399;
+  --point: #fa7e1e; --point-subtle: rgba(250, 126, 30, 0.12); --point-ink: #a4470b;
+  --danger: #e0455f; --danger-ink: #a83447; --danger-subtle: rgba(224, 69, 95, 0.1);
+  --success: #2f9e74; --success-ink: #2f7d3f; --success-subtle: rgba(47, 158, 116, 0.12);
+  --warning: #fa7e1e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--text-primary); background: var(--bg-primary);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased; word-break: keep-all;
+}
+.wrap { max-width: 480px; margin: 0 auto; padding: 16px 16px 80px; }
+
+/* ── 시트 (globals.css 그대로) ── */
+.sheet { position: relative; overflow: hidden; padding: clamp(22px, 5vw, 30px); border-radius: var(--radius-lg); background: var(--bg-card); border: 1px solid var(--border-subtle); box-shadow: 0 18px 44px rgba(40, 20, 70, 0.08); }
+.sheet + .sheet { margin-top: 18px; }
+.sheet--tint { background: var(--bg-secondary); box-shadow: none; border: 1px solid var(--border); }
+.sheet--dark { background: radial-gradient(circle at 78% 16%, rgba(246,165,211,.14), transparent 36%), linear-gradient(150deg, #120f1c, #1d1330 65%, #2a1238); color: #fff; border: none; }
+.eyebrow { margin: 0 0 10px; font-size: 10px; font-weight: 900; letter-spacing: 2px; color: var(--accent); }
+.sheet--dark .eyebrow { color: #feda75; }
+.headline { margin: 0; font-family: "Gowun Batang", serif; font-size: clamp(21px, 4.4vw, 26px); font-weight: 700; line-height: 1.42; letter-spacing: -0.8px; }
+.lead { margin: 10px 0 0; font-size: 0.88rem; line-height: 1.8; color: var(--text-secondary); }
+.sheet--dark .lead { color: rgba(255,255,255,.72); }
+
+/* ── 파일럿 상단: 비교 스위치 ── */
+.top { position: sticky; top: 0; z-index: 5; margin: -16px -16px 16px; padding: 12px 16px; background: color-mix(in srgb, var(--bg-primary) 88%, transparent); backdrop-filter: blur(8px); display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); }
+.top b { font-size: 13px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border); }
+.seg button { border: 0; background: none; color: var(--text-secondary); font: 700 12.5px/1 inherit; font-family: inherit; padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+[data-view="after"] .v-before, [data-view="before"] .v-after { display: none; }
+
+/* 파일럿 설명 판 */
+.rules { border: 1px dashed var(--border-strong); border-radius: var(--radius-md); padding: 16px 18px; margin-bottom: 18px; background: var(--bg-card); }
+.rules h3 { margin: 0 0 8px; font-size: 13px; }
+.rules ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); }
+.rules ol b { color: var(--text-primary); }
+
+/* ════════════════════════════════════════════════
+   바꾼 뒤 — 러너노트 「맛평가」 판에서 가져온 것
+   · eyebrow 는 「영문 · 한글」
+   · 요약은 크게 한 문장(인용처럼) → 아래 선
+   · 섹션 라벨은 번호 + 영문 + 한글 (01 WHAT · 무엇인가요)
+   · 내용의 성격대로 크기를 나눈다: 결론 굵게 / 본문 보통 / 함께 볼 것 옅은 칸 / 고지 작게 맨 끝
+   ════════════════════════════════════════════════ */
+.eyebrow span { color: var(--text-muted); font-weight: 700; letter-spacing: 1px; }
+.eyebrow span::before { content: "· "; }
+
+/* 한눈에 — 맛평가의 nts-lead */
+.glance { margin: 16px 0 0; padding: 0 0 18px; border-bottom: 1px solid var(--border); font-size: 19px; font-weight: 600; line-height: 1.6; letter-spacing: -0.02em; }
+.glance em { font-style: normal; color: var(--danger-ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.chip--bad { background: var(--danger-subtle); color: var(--danger-ink); }
+.chip--warn { background: var(--point-subtle); color: var(--point-ink); }
+.chip--ok { background: var(--success-subtle); color: var(--success-ink); }
+.chip--plain { background: var(--accent-subtle); color: var(--text-muted); }
+.chip--plain::before { display: none; }
+
+/* 접는 카드 */
+.fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
+.fold + .fold { margin-top: 12px; }
+.fold > summary { list-style: none; cursor: pointer; padding: 16px 18px 14px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-md); }
+.f-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.f-cat { font-size: 10.5px; font-weight: 800; letter-spacing: 1.6px; color: var(--text-muted); text-transform: uppercase; margin-right: 2px; }
+.f-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.f-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+.f-val { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.f-val small { font-size: 11px; font-weight: 500; color: var(--text-muted); margin-left: 3px; letter-spacing: 0; }
+.f-val.bad { color: var(--danger-ink); } .f-val.warn { color: var(--point-ink); }
+/* 한 줄 요약 — 넘치면 자른다(쓸 때 28자 안으로) */
+.f-one { margin: 10px 0 0; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 펼치기 띠 — 누를 수 있는 자리가 보이게 면을 깐다 */
+.f-more { margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--accent-subtle); display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--accent-ink); transition: background .15s; }
+.fold > summary:hover .f-more { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.fold[open] .f-more { background: var(--accent); color: #fff; }
+.fold[open] .f-more i { color: rgba(255,255,255,.82); }
+.f-more i { font-style: normal; color: var(--text-muted); font-weight: 500; }
+.f-more .chev { display: inline-block; transition: transform .18s ease; font-size: 10px; margin-left: 4px; }
+.fold[open] .f-more .chev { transform: rotate(180deg); }
+.fold[open] .f-more .lbl-closed, .fold:not([open]) .f-more .lbl-open { display: none; }
+
+/* 막대 */
+.gauge { margin-top: 10px; }
+.g-bar { position: relative; height: 8px; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); }
+.g-band { position: absolute; top: 0; bottom: 0; background: var(--success-subtle); border-left: 1px solid var(--success); border-right: 1px solid var(--success); }
+.g-mark { position: absolute; top: -4px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; box-shadow: 0 0 0 2px var(--bg-card); }
+.g-foot { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* 펼친 안 — 번호 섹션 */
+/* 펼친 안 — 카드와 다른 면(옅은 보라)으로 깔아 「여기부터 자세히」가 보이게 */
+.fold { transition: border-color .15s, box-shadow .15s; }
+.fold[open] { border-color: var(--border-strong); box-shadow: 0 10px 28px rgba(40, 20, 70, 0.08); }
+.f-body { position: relative; margin: 0 10px 10px; padding: 6px 16px 18px; border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border); }
+.f-body::before { content: ""; position: absolute; top: -7px; left: 26px; width: 12px; height: 12px; background: var(--bg-secondary); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+/* 펼친 안의 옅은 칸 · 근거는 흰 면으로 뒤집는다(같은 보라 면 위에 묻히지 않게) */
+.f-body .soft, .f-body .basis { background: var(--bg-card); }
+.f-body .soft--point { background: color-mix(in srgb, var(--point) 10%, var(--bg-card)); }
+.f-body .tip { border-top-color: var(--border); }
+.sec { margin-top: 20px; }
+.sec-l { margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+.sec-l b { font-size: 16px; font-weight: 800; letter-spacing: 0; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.sec-l span { font-size: 12px; letter-spacing: 0.04em; text-transform: none; color: var(--text-primary); }
+.sec-l span::before { content: "· "; color: var(--text-muted); }
+.body { margin: 0; font-size: 14.5px; line-height: 1.75; color: var(--text-secondary); }
+.body strong { color: var(--text-primary); }
+.body + .body { margin-top: 6px; }
+.soft { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--accent-subtle); }
+.soft--point { background: var(--point-subtle); border-left: 3px solid var(--point); }
+.soft .tag { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 800; color: var(--point-ink); }
+.src { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+.fine { margin: 18px 0 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+
+/* 권고 — 안쪽 접힘 (결론 한 줄 + 등급만 보인다) */
+.tip { border-top: 1px solid var(--border-subtle); }
+.tip:first-child { border-top: 0; }
+.tip > summary { list-style: none; cursor: pointer; padding: 12px 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.tip > summary::-webkit-details-marker { display: none; }
+.tip-k { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+.tip-k small { font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; color: var(--text-muted); }
+.tip-h { font-size: 14.5px; font-weight: 700; line-height: 1.45; }
+.tip .chev { font-size: 10px; color: var(--text-muted); transition: transform .18s ease; }
+.tip[open] .chev { transform: rotate(180deg); }
+.tip-b { padding: 0 0 14px; }
+.effect { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: var(--radius-sm); background: var(--bg-secondary); font-size: 12px; font-weight: 700; }
+.basis { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-secondary); }
+.basis .sec-l { margin-bottom: 6px; }
+.basis .body { font-size: 13px; }
+
+/* 값 목록 (인바디) — 줄마다 상태 낱말 */
+.vrow { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--border-subtle); align-items: baseline; }
+.vrow:first-child { border-top: 0; }
+.vrow .n { font-size: 14px; color: var(--text-secondary); }
+.vrow .v { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.vrow .v small { font-size: 11px; font-weight: 500; color: var(--text-muted); margin-left: 2px; }
+.vrow .s { grid-column: 1 / -1; font-size: 11.5px; color: var(--text-muted); }
+.vrow .s b { font-weight: 700; }
+.vrow .s b.bad { color: var(--danger-ink); } .vrow .s b.warn { color: var(--point-ink); } .vrow .s b.ok { color: var(--success-ink); }
+
+/* ── 지금(비교용) — 현재 FlaggedCard / GuidanceCard 를 옮긴 것 ── */
+.old-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); padding: 16px 18px; }
+.old-card + .old-card { margin-top: 14px; }
+.old-card .t { font-size: 15px; font-weight: 700; }
+.old-card p { margin: 12px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
+.old-box { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--accent-subtle); }
+.old-box h6 { margin: 0 0 6px; font-size: 10px; letter-spacing: .08em; color: var(--accent); }
+.old-box p { margin: 0; font-size: 12.5px; }
+.old-btn { margin-top: 14px; display: inline-block; padding: 8px 14px; font-size: 13px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-primary); }
+.old-g { border: 1px solid var(--border-subtle); border-left: 3px solid var(--success); border-radius: var(--radius-sm); padding: 14px 16px; }
+.old-g + .old-g { margin-top: 10px; }
+.old-g .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--text-muted); }
+.old-g .h { margin: 7px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.5; }
+.old-g .d { margin: 6px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--text-secondary); }
+.old-g .q { margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.note-tag { display: inline-block; margin: 0 0 10px; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--danger-subtle); color: var(--danger-ink); }
+.note-tag--new { background: var(--success-subtle); color: var(--success-ink); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app" data-view="after">
+
+  <div class="top">
+    <b>피검사 화면 · 파일럿</b>
+    <div class="seg" role="group" aria-label="비교">
+      <button type="button" data-v="before" aria-pressed="false">지금</button>
+      <button type="button" data-v="after" aria-pressed="true">바꾼 뒤</button>
+    </div>
+  </div>
+
+  <div class="rules v-after">
+    <h3>바꾼 규칙 (러너노트 「맛평가」 판에서 가져옴)</h3>
+    <ol>
+      <li><b>접힌 카드는 세 줄만</b> — 이름·값·상태 → 막대 → 한 줄 요약. 요약은 <b>28자 안</b>, 넘치면 말줄임.</li>
+      <li><b>긴 글은 모두 펼친 안으로</b> — 설명, 함께 볼 것, 인바디 교차, 권고, 근거.</li>
+      <li><b>펼친 안은 번호 섹션</b> — <code>01 WHAT · 무엇인가요</code>처럼 번호 + 영문 + 한글 라벨.</li>
+      <li><b>크기는 내용 성격대로</b> — 결론 굵게 / 본문 보통 / 함께 볼 것은 옅은 칸 / 고지는 작게 맨 끝.</li>
+      <li><b>권고도 2단 접힘</b> — 결론 한 줄 + 근거 등급만 보이고, 누르면 설명·효과·근거.</li>
+      <li><b>시트 머리에 「한눈에」 한 문장</b> — 숫자를 먼저 말하고 칩으로 어떤 항목인지.</li>
+    </ol>
+  </div>
+
+  <!-- 머리 (그대로) -->
+  <section class="sheet sheet--dark">
+    <p class="eyebrow">2026. 11. 20</p>
+    <h2 class="headline">검사 결과</h2>
+    <p class="lead">서울내과의원 · 항목 23개 <span style="opacity:.6">(예시 데이터)</span></p>
+  </section>
+
+  <!-- ═══════════ 바꾼 뒤 ═══════════ -->
+  <section class="sheet v-after">
+    <span class="note-tag note-tag--new">바꾼 뒤</span>
+    <p class="eyebrow">FLAGGED <span>이번에 벗어난 항목</span></p>
+    <h2 class="headline">살펴볼 항목</h2>
+    <p class="glance">23개 중 <em>3개</em>가 참고구간을 벗어났어요. LDL은 두 번 연속이에요.</p>
+    <div class="chips">
+      <span class="chip chip--bad">LDL 높음</span>
+      <span class="chip chip--warn">ALT 약간 높음</span>
+      <span class="chip chip--warn">HDL 낮음</span>
+    </div>
+
+    <div style="margin-top:18px">
+      <!-- LDL -->
+      <details class="fold">
+        <summary>
+          <div class="f-meta">
+            <span class="f-cat">지질</span>
+            <span class="chip chip--bad">높음</span>
+            <span class="chip chip--bad">두 번 연속</span>
+          </div>
+          <div class="f-row">
+            <span class="f-name">LDL 콜레스테롤</span>
+            <span class="f-val bad">162<small>mg/dL</small></span>
+          </div>
+          <div class="gauge">
+            <div class="g-bar"><div class="g-band" style="left:0;right:35%;border-left:0"></div><div class="g-mark" style="left:78%;background:var(--danger)"></div></div>
+            <div class="g-foot"><span>≤ 129</span><span>160부터 치료 상의 구간</span></div>
+          </div>
+          <p class="f-one">심혈관 위험과 가장 직접 이어지는 지질</p>
+          <div class="f-more"><span><span class="lbl-closed">자세히</span><span class="lbl-open">접기</span><span class="chev">▼</span></span><i>설명 · 함께 볼 것 · 권고 2</i></div>
+        </summary>
+        <div class="f-body">
+          <div class="sec">
+            <p class="sec-l"><b>01</b> What <span>무엇인가요</span></p>
+            <p class="body">혈관 벽에 쌓이는 쪽 콜레스테롤이에요. 지질 항목 중 심혈관 위험과 가장 직접 이어져요.</p>
+            <p class="body"><strong>160 이상은 높음</strong> — 위험인자와 함께 치료 여부를 상의할 구간이에요.</p>
+          </div>
+          <div class="sec">
+            <p class="sec-l"><b>02</b> Read with <span>함께 볼 것</span></p>
+            <div class="soft"><p class="body">나이가 들면 분포는 올라가지만 <strong>목표치는 나이로 완화되지 않아요.</strong> 위험도가 높을수록 목표가 낮아져요.</p></div>
+          </div>
+          <div class="sec">
+            <p class="sec-l"><b>03</b> Try <span>해볼 것</span></p>
+            <details class="tip">
+              <summary>
+                <span class="tip-k"><small>식단</small><span class="chip chip--ok">A · 강한 근거</span></span>
+                <span class="tip-h">포화지방 줄이기가 가장 직접적</span>
+                <span class="chev">▼</span>
+              </summary>
+              <div class="tip-b">
+                <p class="body">삼겹살·버터·튀김처럼 포화지방이 많은 음식을 줄이고, 채소·통곡물·견과류를 늘려보세요. 식이 콜레스테롤 자체보다 포화지방의 영향이 커요.</p>
+                <div class="basis">
+                  <p class="sec-l">Basis <span>근거</span></p>
+                  <p class="body">이상지질혈증 진료지침의 생활습관 교정 권고예요. 포화지방을 불포화지방으로 바꾸면 LDL이 낮아진다는 것은 여러 무작위배정 시험에서 일관되게 확인됐어요.</p>
+                  <p class="body">알아둘 점 — 생활습관만으로 낮출 수 있는 폭에는 한계가 있어요. 그 판단은 진료에서 해요.</p>
+                  <a class="src" href="#">한국지질·동맥경화학회 진료지침 (2022) ↗</a>
+                </div>
+              </div>
+            </details>
+            <details class="tip">
+              <summary>
+                <span class="tip-k"><small>운동</small><span class="chip chip--warn">B · 중간 근거</span></span>
+                <span class="tip-h">유산소 운동은 보조적으로</span>
+                <span class="chev">▼</span>
+              </summary>
+              <div class="tip-b">
+                <p class="body">주 150분 정도의 유산소 운동은 LDL보다 중성지방·HDL에 더 잘 듣지만, 체중이 줄면 LDL도 함께 내려가요.</p>
+                <span class="effect">예상 폭 · LDL −3~6%</span>
+              </div>
+            </details>
+          </div>
+          <p class="fine">두 번 연속 높게 나왔어요. 다른 위험인자가 있으면 진료에서 약물 치료를 함께 상의해 보세요.</p>
+        </div>
+      </details>
+
+      <!-- ALT -->
+      <details class="fold">
+        <summary>
+          <div class="f-meta">
+            <span class="f-cat">간</span>
+            <span class="chip chip--warn">약간 높음</span>
+          </div>
+          <div class="f-row">
+            <span class="f-name">ALT</span>
+            <span class="f-val warn">48<small>U/L</small></span>
+          </div>
+          <div class="gauge">
+            <div class="g-bar"><div class="g-band" style="left:0;right:45%;border-left:0"></div><div class="g-mark" style="left:66%;background:var(--warning)"></div></div>
+            <div class="g-foot"><span>≤ 40</span><span>약간 높음</span></div>
+          </div>
+          <p class="f-one">간세포가 손상되면 올라가는 효소</p>
+          <div class="f-more"><span><span class="lbl-closed">자세히</span><span class="lbl-open">접기</span><span class="chev">▼</span></span><i>설명 · 인바디 · 권고 1</i></div>
+        </summary>
+        <div class="f-body">
+          <div class="sec">
+            <p class="sec-l"><b>01</b> What <span>무엇인가요</span></p>
+            <p class="body">간세포 안에 있는 효소예요. 간세포가 손상되면 피로 흘러나와 수치가 올라가요. 음주, 지방간, 약, 전날의 심한 운동으로도 오를 수 있어요.</p>
+          </div>
+          <div class="sec">
+            <p class="sec-l"><b>02</b> With InBody <span>인바디와 함께</span></p>
+            <div class="soft soft--point">
+              <span class="tag">체지방률 32.4% · 표준 초과</span>
+              <p class="body">체지방이 많은 상태에서 ALT가 오르면 지방간이 흔한 원인이에요. 체중의 5~7%만 줄여도 수치가 내려가는 경우가 많아요.</p>
+              <a class="src" href="#">대한간학회 NAFLD 진료지침 ↗</a>
+            </div>
+          </div>
+          <div class="sec">
+            <p class="sec-l"><b>03</b> Try <span>해볼 것</span></p>
+            <details class="tip">
+              <summary>
+                <span class="tip-k"><small>생활</small><span class="chip chip--ok">A · 강한 근거</span></span>
+                <span class="tip-h">체중 5~7% 감량이 첫 번째</span>
+                <span class="chev">▼</span>
+              </summary>
+              <div class="tip-b">
+                <p class="body">지방간이 원인이라면 체중 감량이 가장 확실한 방법이에요. 급하게 빼기보다 몇 달에 걸쳐 천천히 줄여보세요.</p>
+              </div>
+            </details>
+          </div>
+          <p class="fine">검사 전날 강도 높은 운동을 했다면 일시적으로 오를 수 있어요. 다음 검사에서 다시 보세요.</p>
+        </div>
+      </details>
+
+      <!-- HDL -->
+      <details class="fold">
+        <summary>
+          <div class="f-meta">
+            <span class="f-cat">지질</span>
+            <span class="chip chip--warn">낮음</span>
+          </div>
+          <div class="f-row">
+            <span class="f-name">HDL 콜레스테롤</span>
+            <span class="f-val warn">38<small>mg/dL</small></span>
+          </div>
+          <div class="gauge">
+            <div class="g-bar"><div class="g-band" style="left:40%;right:0;border-right:0"></div><div class="g-mark" style="left:30%;background:var(--warning)"></div></div>
+            <div class="g-foot"><span>≥ 40</span><span>낮음</span></div>
+          </div>
+          <p class="f-one">혈관 속 콜레스테롤을 거둬 가는 쪽</p>
+          <div class="f-more"><span><span class="lbl-closed">자세히</span><span class="lbl-open">접기</span><span class="chev">▼</span></span><i>설명 · 권고 1</i></div>
+        </summary>
+        <div class="f-body">
+          <div class="sec">
+            <p class="sec-l"><b>01</b> What <span>무엇인가요</span></p>
+            <p class="body">혈관 벽의 콜레스테롤을 간으로 되돌려 보내는 쪽이에요. 낮으면 심혈관 위험을 읽는 참고 지표가 돼요.</p>
+          </div>
+          <div class="sec">
+            <p class="sec-l"><b>02</b> Try <span>해볼 것</span></p>
+            <details class="tip">
+              <summary>
+                <span class="tip-k"><small>운동</small><span class="chip chip--warn">B · 중간 근거</span></span>
+                <span class="tip-h">운동에 반응하지만 천천히</span>
+                <span class="chev">▼</span>
+              </summary>
+              <div class="tip-b">
+                <p class="body">유산소 운동을 꾸준히 하면 조금씩 올라가요. 몇 주로는 잘 안 보이고 몇 달 단위로 봐야 해요. 금연도 도움이 돼요.</p>
+                <div class="basis">
+                  <p class="sec-l">Basis <span>근거</span></p>
+                  <p class="body">규칙적인 유산소 운동이 HDL을 올린다는 것은 여러 연구에서 확인됐지만, 변화 폭이 작고(대개 몇 mg/dL) 시간이 걸려요.</p>
+                  <p class="body">한계 — HDL을 약으로 올리는 시도들은 심혈관 사건을 줄이지 못했어요.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 인바디 값 목록에 같은 패턴을 쓰면 -->
+  <section class="sheet sheet--tint v-after">
+    <span class="note-tag note-tag--new">인바디에도 같은 패턴</span>
+    <p class="eyebrow">VALUES <span>체성분</span></p>
+    <h2 class="headline">체성분 분석</h2>
+    <p class="glance" style="font-size:17px">7개 중 <em>2개</em>가 표준 밖이에요.</p>
+    <div style="margin-top:12px">
+      <div class="vrow"><span class="n">체중</span><span class="v">64.2<small>kg</small></span><span class="s"><b class="ok">표준</b> · 55.1 ~ 74.5</span></div>
+      <div class="vrow"><span class="n">골격근량</span><span class="v">22.8<small>kg</small></span><span class="s"><b class="warn">표준 이하</b> · 24.1 ~ 29.5</span></div>
+      <div class="vrow"><span class="n">체지방률</span><span class="v">32.4<small>%</small></span><span class="s"><b class="bad">표준 초과</b> · 18.0 ~ 28.0</span></div>
+    </div>
+    <details class="fold" style="margin-top:14px">
+      <summary style="padding:12px 16px">
+        <div class="f-more" style="margin:0"><span><span class="lbl-closed">나머지 4개 보기</span><span class="lbl-open">접기</span><span class="chev">▼</span></span><i>모두 표준</i></div>
+      </summary>
+      <div class="f-body" style="padding-top:2px">
+        <div class="vrow"><span class="n">체수분</span><span class="v">31.2<small>L</small></span><span class="s"><b class="ok">표준</b></span></div>
+        <div class="vrow"><span class="n">단백질</span><span class="v">8.4<small>kg</small></span><span class="s"><b class="ok">표준</b></span></div>
+        <div class="vrow"><span class="n">무기질</span><span class="v">3.1<small>kg</small></span><span class="s"><b class="ok">표준</b></span></div>
+        <div class="vrow"><span class="n">BMI</span><span class="v">23.6</span><span class="s"><b class="ok">표준</b></span></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ═══════════ 지금 ═══════════ -->
+  <section class="sheet v-before">
+    <span class="note-tag">지금</span>
+    <p class="eyebrow">이번에 벗어난 항목 · 3</p>
+    <div style="margin-top:14px">
+      <div class="old-card">
+        <span class="t">Calculated LDL-C</span> <span class="chip chip--bad">높음</span> <span class="chip chip--bad">두 번 연속</span>
+        <div class="gauge"><div class="g-bar"><div class="g-band" style="left:0;right:35%;border-left:0"></div><div class="g-mark" style="left:78%;background:var(--danger)"></div></div><div class="g-foot"><span>≤ 129</span><span>높음</span></div></div>
+        <p>혈관 벽에 쌓이는 쪽 콜레스테롤이에요. 지질 항목 중 심혈관 위험과 가장 직접 이어져요.</p>
+        <div class="old-box"><h6>읽을 때 함께 볼 것</h6><p>나이가 들면 분포는 올라가지만 목표치는 나이로 완화되지 않아요. 위험도가 높을수록 목표가 낮아져요.</p></div>
+        <span class="old-btn">권장사항 2가지 보기 ▼</span>
+      </div>
+      <div class="old-card">
+        <span class="t">ALT</span> <span class="chip chip--warn">약간 높음</span>
+        <div class="gauge"><div class="g-bar"><div class="g-band" style="left:0;right:45%;border-left:0"></div><div class="g-mark" style="left:66%;background:var(--warning)"></div></div><div class="g-foot"><span>≤ 40</span><span>약간 높음</span></div></div>
+        <p>간세포 안에 있는 효소예요. 간세포가 손상되면 피로 흘러나와 수치가 올라가요. 음주, 지방간, 약, 전날의 심한 운동으로도 오를 수 있어요.</p>
+        <div class="old-box" style="background:var(--point-subtle);border-left:3px solid var(--point)"><h6 style="color:var(--point-ink)">인바디 기록과 함께 보면 · 체지방률 32.4%</h6><p>체지방이 많은 상태에서 ALT가 오르면 지방간이 흔한 원인이에요. 체중의 5~7%만 줄여도 수치가 내려가는 경우가 많아요.</p></div>
+        <span class="old-btn">권장사항 1가지 보기 ▼</span>
+      </div>
+      <div class="old-card">
+        <span class="t">HDL-C</span> <span class="chip chip--warn">낮음</span>
+        <div class="gauge"><div class="g-bar"><div class="g-band" style="left:40%;right:0;border-right:0"></div><div class="g-mark" style="left:30%;background:var(--warning)"></div></div><div class="g-foot"><span>≥ 40</span><span>낮음</span></div></div>
+        <p>혈관 벽의 콜레스테롤을 간으로 되돌려 보내는 쪽이에요. 낮으면 심혈관 위험을 읽는 참고 지표가 돼요.</p>
+        <span class="old-btn">권장사항 1가지 보기 ▼</span>
+      </div>
+    </div>
+    <p class="eyebrow" style="margin-top:26px">권장사항을 펼치면 (지금)</p>
+    <div class="old-g">
+      <span class="k">식단</span> <span class="chip chip--ok">A · 강한 근거</span>
+      <p class="h">포화지방을 줄이는 것이 LDL에는 가장 직접적이에요</p>
+      <p class="d">삼겹살·버터·튀김처럼 포화지방이 많은 음식을 줄이고, 채소·통곡물·견과류를 늘려보세요. 식이 콜레스테롤 자체보다 포화지방의 영향이 커요.</p>
+      <p class="q">무엇을 근거로 한 말인가요? ▼</p>
+    </div>
+  </section>
+
+  <section class="sheet sheet--tint v-before">
+    <span class="note-tag">지금</span>
+    <p class="eyebrow">VALUES</p>
+    <h2 class="headline">체성분 분석</h2>
+    <div style="margin-top:12px">
+      <div class="vrow"><span class="n">체중</span><span class="v">64.2<small>kg</small></span></div>
+      <div class="vrow"><span class="n">골격근량</span><span class="v">22.8<small>kg</small></span></div>
+      <div class="vrow"><span class="n">체지방률</span><span class="v">32.4<small>%</small></span></div>
+      <div class="vrow"><span class="n">체수분</span><span class="v">31.2<small>L</small></span></div>
+      <div class="vrow"><span class="n">단백질</span><span class="v">8.4<small>kg</small></span></div>
+      <div class="vrow"><span class="n">무기질</span><span class="v">3.1<small>kg</small></span></div>
+      <div class="vrow"><span class="n">BMI</span><span class="v">23.6</span></div>
+    </div>
+  </section>
+</div>
+<script>
+  const app = document.getElementById("app");
+  document.querySelectorAll(".seg button").forEach((b) =>
+    b.addEventListener("click", () => {
+      app.dataset.view = b.dataset.v;
+      document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    }),
+  );
+</script>
+</body>
+</html>

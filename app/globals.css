@@ -1259,3 +1259,97 @@ a[style*="var(--bg-card)"]:hover {
     background: var(--accent-subtle);
   }
 }
+
+/* ── 접는 카드 · 번호 섹션 (2026-11-27) ─────────────────────────
+   typelog 러너노트 「맛평가」 판의 읽는 순서를 가져왔다.
+   · 접힌 카드는 이름·값·상태 → 막대 → 한 줄 요약(22자)까지만
+   · 긴 글은 펼친 안. 펼친 안은 카드와 다른 면(옅은 보라)으로 깔아 「여기부터 자세히」가 보이게
+   · 펼친 안은 번호 섹션(01 WHAT · 무엇인가요). 크기는 내용 성격대로
+   시안 → docs/design/pilot-display.html  ·  컴포넌트 → components/Fold.tsx
+   ───────────────────────────────────────────────────────────── */
+.eyebrow .eyebrow-ko { color: var(--text-muted); font-weight: 700; letter-spacing: 1px; }
+.eyebrow .eyebrow-ko::before { content: "· "; }
+
+/* 한눈에 — 시트 머리 아래 결론 한 문장 */
+.glance { margin: 16px 0 0; padding: 0 0 18px; border-bottom: 1px solid var(--border); font-size: 1.15rem; font-weight: 600; line-height: 1.6; letter-spacing: -0.02em; word-break: keep-all; }
+.glance em { font-style: normal; color: var(--danger-ink); }
+
+.dot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.dot-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.dot-chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; }
+.dot-chip--bad { background: var(--danger-subtle); color: var(--danger-ink); }
+.dot-chip--warn { background: var(--point-subtle); color: var(--point-ink); }
+.dot-chip--ok { background: var(--success-subtle); color: var(--success-ink); }
+.dot-chip--plain { background: var(--accent-subtle); color: var(--text-muted); }
+
+.fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); transition: border-color 0.15s, box-shadow 0.15s; }
+.fold + .fold { margin-top: 12px; }
+.fold[open] { border-color: var(--border-strong); box-shadow: 0 10px 28px rgba(40, 20, 70, 0.08); }
+.fold > summary { display: block; list-style: none; cursor: pointer; padding: 16px 18px 14px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-md); }
+.fold-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fold-cat { margin-right: 2px; font-size: 0.66rem; font-weight: 800; letter-spacing: 1.6px; color: var(--text-muted); }
+.fold-one { display: block; margin: 10px 0 0; font-size: 0.88rem; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 펼치기 띠 — 누를 수 있는 자리가 보이게 면을 깐다 */
+.fold-more { margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--accent-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.78rem; font-weight: 700; color: var(--accent-ink); transition: background 0.15s; }
+.fold-more i { font-style: normal; font-weight: 500; color: var(--text-muted); text-align: right; }
+.fold > summary:hover .fold-more { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.fold[open] > summary .fold-more { background: var(--accent); color: var(--on-accent); }
+.fold[open] > summary .fold-more i { color: color-mix(in srgb, var(--on-accent) 82%, transparent); }
+.fold-chev { display: inline-block; margin-left: 4px; font-size: 0.6rem; transition: transform 0.18s ease; }
+.fold[open] > summary .fold-chev { transform: rotate(180deg); }
+.fold[open] > summary .fold-lbl-closed, .fold:not([open]) > summary .fold-lbl-open { display: none; }
+
+/* 펼친 안 — 카드와 다른 면. 위 꼬리로 펼치기 띠에서 이어져 나온 것처럼 */
+.fold-body { position: relative; margin: 0 10px 10px; padding: 6px 16px 18px; border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border); }
+.fold-body::before { content: ""; position: absolute; top: -7px; left: 26px; width: 12px; height: 12px; background: var(--bg-secondary); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+
+/* 번호 섹션 */
+.fsec { margin-top: 20px; }
+.fsec-l { margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+.fsec-l b { font-size: 1rem; font-weight: 800; letter-spacing: 0; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.fsec-l span { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: none; color: var(--text-primary); }
+.fsec-l span::before { content: "· "; color: var(--text-muted); }
+.fbody { margin: 0; font-size: 0.9rem; line-height: 1.75; color: var(--text-secondary); word-break: keep-all; }
+.fbody strong { color: var(--text-primary); }
+.fbody + .fbody { margin-top: 6px; }
+/* 옅은 칸 — 펼친 안(보라 면) 위에서는 흰 면 */
+.fsoft { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-card); }
+.fsoft + .fsoft { margin-top: 8px; }
+.fsoft--point { background: color-mix(in srgb, var(--point) 10%, var(--bg-card)); border-left: 3px solid var(--point); }
+.fsoft-tag { display: block; margin-bottom: 4px; font-size: 0.7rem; font-weight: 800; color: var(--point-ink); }
+.fsrc { display: inline-block; margin-top: 6px; font-size: 0.75rem; font-weight: 600; color: var(--accent-ink); }
+.ffine { margin: 18px 0 0; font-size: 0.75rem; line-height: 1.6; color: var(--text-muted); word-break: keep-all; }
+
+/* 권고 — 안쪽 접힘. 결론 한 줄 + 등급만 보인다 */
+.tip { border-top: 1px solid var(--border); }
+.tip:first-child { border-top: 0; }
+.tip > summary { list-style: none; cursor: pointer; padding: 12px 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.tip > summary::-webkit-details-marker { display: none; }
+.tip > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.tip-k { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tip-k small { font-size: 0.66rem; font-weight: 800; letter-spacing: 1.4px; color: var(--text-muted); }
+.tip-h { font-size: 0.9rem; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+.tip-chev { font-size: 0.6rem; color: var(--text-muted); transition: transform 0.18s ease; }
+.tip[open] .tip-chev { transform: rotate(180deg); }
+.tip-b { padding: 0 0 14px; }
+.tip-effect { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: var(--radius-sm); background: var(--bg-card); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tip-basis { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-card); }
+.tip-basis .fsec-l { margin-bottom: 6px; }
+.tip-basis .fbody { font-size: 0.8rem; }
+/* 펼친 안이 아닌 자리(시트 바로 위)의 권고 — 면이 흰색이라 칸을 옅은 보라로 */
+.tips--plain .tip-effect, .tips--plain .tip-basis { background: var(--bg-secondary); }
+
+/* 「나머지 n개 보기」 — 띠만 있는 접힘 */
+.fold--more > summary { padding: 10px; }
+.fold--more > summary .fold-more { margin-top: 0; }
+
+/* 값 줄 — 상태 낱말이 붙는 목록(측정 상세) */
+.vline { padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+.vline:first-child { border-top: 0; }
+.vline-plain { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.vline-plain .n { font-size: 0.85rem; color: var(--text-secondary); }
+.vline-plain .v { font-weight: 800; font-variant-numeric: tabular-nums; }
+.vline-plain .v small { margin-left: 3px; font-size: 0.7rem; font-weight: 500; color: var(--text-muted); }
+.vline-plain .s { display: block; margin-top: 2px; font-size: 0.7rem; color: var(--text-muted); text-align: right; }

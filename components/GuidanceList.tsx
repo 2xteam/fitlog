@@ -356,3 +356,67 @@ export function EvidenceLegend() {
     </div>
   );
 }
+
+const CHIP: Record<EvidenceGrade, string> = {
+  A: "dot-chip dot-chip--ok",
+  B: "dot-chip dot-chip--warn",
+  C: "dot-chip dot-chip--plain",
+  D: "dot-chip dot-chip--bad",
+};
+
+/**
+ * 권고 — 접는 줄 버전(2026-11-27, 피검사 화면부터).
+ *
+ * 접힌 줄에는 **종류 · 근거 등급 · 결론 한 줄**만. 설명 · 효과 · 근거 · 출처는 펼쳐야 보인다.
+ * 등급은 접힌 상태에서도 보인다 — 이 컴포넌트의 존재 이유(근거를 감추지 않는다)는 그대로다.
+ * 인바디 화면은 아직 GuidanceList(카드)를 쓴다.
+ */
+export function GuidanceTips({ items, plain = false }: { items: Guidance[]; plain?: boolean }) {
+  if (items.length === 0) return null;
+  return (
+    <div className={plain ? "tips--plain" : undefined}>
+      {items.map((g, i) => (
+        <details key={`${g.analyte}-${g.kind}-${i}`} className="tip">
+          <summary>
+            <span className="tip-k">
+              <small>{KIND_LABELS[g.kind]}</small>
+              <span className={CHIP[g.evidence]}>
+                {g.evidence} · {EVIDENCE_LABELS[g.evidence]}
+              </span>
+            </span>
+            <span className="tip-h">{g.headline}</span>
+            <span className="tip-chev" aria-hidden="true">
+              ▼
+            </span>
+          </summary>
+          <div className="tip-b">
+            <p className="fbody">{g.detail}</p>
+            {g.effect ? <span className="tip-effect">{g.effect}</span> : null}
+            <div className="tip-basis">
+              <p className="fsec-l">
+                Basis <span>근거</span>
+              </p>
+              {g.basis.split("\n\n").map((para, j) => (
+                <p key={j} className="fbody" style={{ whiteSpace: "pre-wrap" }}>
+                  {para}
+                </p>
+              ))}
+              {g.source.url ? (
+                <a className="fsrc" href={g.source.url} target="_blank" rel="noopener noreferrer">
+                  {g.source.name} ({g.source.year}) ↗
+                </a>
+              ) : (
+                <span className="fsrc">
+                  {g.source.name} ({g.source.year})
+                </span>
+              )}
+              <p className="ffine" style={{ marginTop: 10 }}>
+                등급 {g.evidence} — {EVIDENCE_MEANING[g.evidence]}
+              </p>
+            </div>
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
