@@ -148,7 +148,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ threadId: stri
         let asked = false;
 
         for await (const ev of streamOpenAiResponse({
-          model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+          model: process.env.OPENAI_MODEL ?? "gpt-5.6-luna",
           instructions,
           userMessage: answerTo ? undefined : text,
           conversation: convId,

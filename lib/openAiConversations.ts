@@ -7,6 +7,7 @@
  * - 대화 아이템은 Conversation 에 귀속되며 30일 TTL 에 영향받지 않습니다.
  */
 import OpenAI from "openai";
+import { responsesReasoning } from "@/lib/openaiParams";
 import type { ConversationItem } from "openai/resources/conversations/items";
 
 export type ChatUiMessage = {
@@ -105,6 +106,7 @@ export async function createOpenAiResponse(params: {
   const response = await client.responses.create({
     model: params.model,
     instructions: params.instructions,
+    ...responsesReasoning(params.model),
     input: [{ role: "user", content: params.userMessage.trim() }],
     conversation: params.conversation,
     store: true,
@@ -179,6 +181,7 @@ export async function* streamOpenAiResponse(params: {
   const stream = await client.responses.create({
     model: params.model,
     instructions: params.instructions,
+    ...responsesReasoning(params.model),
     input: input as never,
     conversation: params.conversation,
     tools: (params.tools ?? []) as never,

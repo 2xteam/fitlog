@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { chatReasoning } from "@/lib/openaiParams";
 import { buildChatRagContext } from "@/lib/chatRagDocuments";
 import { ASK_USER_POLICY } from "@/lib/askUserTool";
 import { createOpenAiResponse, type ResponsesCreateUsage } from "@/lib/openAiConversations";
@@ -89,7 +90,7 @@ export async function runChatTurn(params: {
   /** 이 사용자의 최근 측정 요약 — 대화 아이템에는 남기지 않는다 */
   measurementContext?: string;
 }): Promise<ChatTurnResult> {
-  const model = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
+  const model = process.env.OPENAI_MODEL ?? "gpt-5.6-luna";
   const instructions = mergeInstructions(params.userText, params.measurementContext);
   const trimmedUser = params.userText.trim();
 
@@ -110,7 +111,7 @@ export async function generateChatSubjectLine(userMessage: string): Promise<stri
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return null;
 
-  const model = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
+  const model = process.env.OPENAI_MODEL ?? "gpt-5.6-luna";
   const client = new OpenAI({ apiKey });
   const trimmed = userMessage.trim().slice(0, 600);
   if (!trimmed) return null;
@@ -119,6 +120,7 @@ export async function generateChatSubjectLine(userMessage: string): Promise<stri
     const completion = await client.chat.completions.create({
       model,
       temperature: 0.25,
+      ...chatReasoning(model),
       response_format: { type: "json_object" },
       messages: [
         {

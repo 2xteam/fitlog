@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { chatReasoning } from "@/lib/openaiParams";
 
 /**
  * 피검사 결과지 사진 → 구조화된 JSON.
@@ -13,7 +14,7 @@ import OpenAI from "openai";
  * 그때 결과지가 무엇을 기준으로 삼았는지가 그 원문에 남아 있어야 한다.
  */
 
-const VISION_MODEL = process.env.OPENAI_VISION_MODEL ?? "gpt-4o";
+const VISION_MODEL = process.env.OPENAI_VISION_MODEL ?? "gpt-6-luna";
 
 export type ExtractedResult = {
   name: string;
@@ -106,6 +107,7 @@ export async function extractBloodTestFromImage(
     model: VISION_MODEL,
     response_format: { type: "json_object" },
     temperature: 0,
+    ...chatReasoning(VISION_MODEL),
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       {

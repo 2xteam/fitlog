@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { chatReasoning } from "@/lib/openaiParams";
 
 /**
  * 인바디 결과지 사진 → 구조화된 JSON.
@@ -8,7 +9,7 @@ import OpenAI from "openai";
  * `validateMeasurement()`의 정합성 검사로 걸러낸다.
  */
 
-const VISION_MODEL = process.env.OPENAI_VISION_MODEL ?? "gpt-4o";
+const VISION_MODEL = process.env.OPENAI_VISION_MODEL ?? "gpt-6-luna";
 
 export type ExtractedMeasurement = {
   measuredAt: string | null; // "2026-07-04 10:47"
@@ -106,6 +107,7 @@ export async function extractInBodyFromImage(
     model: VISION_MODEL,
     response_format: { type: "json_object" },
     temperature: 0,
+    ...chatReasoning(VISION_MODEL),
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       {
